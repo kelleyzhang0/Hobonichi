@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Things — Journal</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #283a33; --muted: #56655b; --accent: #284f44;
+  --canvas: #f1efe7; --paper: #fffdf6; --line: #d8dcd0; --blue: #e5edf0;
+  --sans: system-ui, sans-serif; --serif: Georgia, 'Times New Roman', serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--canvas); font-family: var(--sans); }
+header { border-bottom: 1px solid var(--line); }
+.bar { max-width: 1140px; min-height: 72px; margin: auto; padding: 0 28px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+.brand { font: 24px var(--serif); white-space: nowrap; }
+.brand span { color: #45695a; padding-right: 6px; }
+nav { display: flex; gap: 6px; }
+button { font: 600 .84rem var(--sans); cursor: pointer; border-radius: 6px; }
+.tab, .quiet { background: transparent; border: 1px solid transparent; color: var(--accent); padding: 9px 12px; }
+.tab[aria-current="page"], .quiet:hover { background: #e0e7dc; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, [tabindex="-1"]:focus-visible { outline: 2px solid #49776c; outline-offset: 3px; }
+main { max-width: 1140px; margin: 42px auto 60px; padding: 0 28px; }
+[hidden] { display: none !important; }
+.view { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(235px, 1fr); gap: 34px; align-items: start; }
+.sheet {
+  position: relative; min-width: 0; min-height: 610px; padding: 48px clamp(24px, 6vw, 70px) 60px;
+  background-color: var(--paper);
+  background-image: linear-gradient(#8f9b9e14 1px, transparent 1px), linear-gradient(90deg, #8f9b9e14 1px, transparent 1px);
+  background-size: 20px 20px; background-position: 12px 12px;
+  border: 1px solid #dadbd0; border-radius: 3px 9px 9px 3px;
+  box-shadow: 0 3px 0 #e5e3d8, 0 4px 0 #d9d8cc, 0 12px 28px #393e2610;
+}
+.sheet::before { content: ''; position: absolute; inset: 0 auto 0 8px; border-left: 1px solid #dcded2; pointer-events: none; }
+.date { color: var(--muted); font-size: .86rem; margin: 0 0 8px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: normal; }
+h1 { font-size: clamp(2.55rem, 6.7vw, 4rem); line-height: 1.04; letter-spacing: -.045em; margin: 0 0 20px; overflow-wrap: anywhere; }
+h2 { font-size: 1.6rem; margin: 0 0 14px; }
+h3 { font-size: 1.25rem; margin: 0; }
+form { margin: 28px 0 33px; }
+label { font-size: .82rem; font-weight: 650; }
+textarea, input[type="text"], input[type="date"], select {
+  display: block; width: 100%; margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #bfcabd; border-radius: 6px;
+  background: #fffdf8ed; color: var(--ink); font: 1.08rem/1.5 var(--serif);
+}
+textarea { min-height: 108px; resize: vertical; padding: 13px 15px; }
+textarea::placeholder, input::placeholder { color: #626e64; opacity: 1; }
+.primary { padding: 10px 15px; background: var(--accent); color: #fffdf5; border: 1px solid var(--accent); }
+.primary:hover { background: #1e4137; }
+aside { padding-top: 20px; min-width: 0; }
+.aside-title { margin-bottom: 11px; }
+.collection-link { display: grid; width: 100%; grid-template-columns: 1fr auto; align-items: center; text-align: left; gap: 13px; padding: 15px; border: 1px solid #c8d1c2; background: #e7ebdf; color: var(--ink); margin-bottom: 10px; }
+.collection-link:hover { background: #dce5d6; }
+.collection-link strong { display: block; font: 1.12rem/1.3 var(--serif); overflow-wrap: anywhere; }
+.collection-link small { display: block; color: var(--muted); margin-top: 5px; font-size: .76rem; }
+.side-note { font-size: .78rem; color: var(--muted); margin: 13px 0 0; }
+.notebook-mark { color: #7a6632; position: absolute; top: 30px; right: 35px; font: 24px var(--serif); }
+.entries { padding: 0; list-style: none; margin: 0; }
+.entry { padding: 16px 0; border-top: 1px solid var(--line); }
+.entry p { font: 1.15rem/1.55 var(--serif); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.entry time { display: inline-block; color: var(--muted); font-size: .76rem; margin-top: 5px; }
+.entry-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.entry-tools .quiet { padding: 5px 8px; font-size: .76rem; }
+.chip { font-size: .72rem; padding: 3px 9px; border-radius: 99px; background: #e7ebdf; border: 1px solid #c8d1c2; color: var(--accent); }
+.picker { margin-top: 8px; padding: 12px; background: var(--blue); border: 1px solid #bdcdd4; border-radius: 5px; }
+.picker p { font: .79rem/1.4 var(--sans); color: var(--muted); margin: 0 0 8px; }
+.picker .quiet { display: block; width: 100%; text-align: left; border-color: #bdcdd4; margin-top: 6px; background: #f4f8f9; }
+.picker .quiet[aria-pressed="true"] { background: #dce5d6; border-color: #a9b9ad; }
+.suggestion { margin-top: 16px; background: var(--blue); position: relative; padding: 16px; border: 1px solid #bdcdd4; border-radius: 5px; }
+.suggestion::before { content: ''; position: absolute; width: 53px; height: 13px; top: -7px; right: 13px; transform: rotate(7deg); background: repeating-linear-gradient(112deg, #a9b9ad, #a9b9ad 5px, #d3dfd2 6px, #a9b9ad 7px); }
+.suggestion p { font: .79rem/1.4 var(--sans); color: var(--muted); margin: 5px 0 12px; }
+.feedback { margin-left: 10px; color: var(--muted); font-size: .78rem; }
+.subtitle { color: var(--muted); margin: 0 0 24px; font-size: .87rem; }
+.seed { font: 1.17rem/1.7 var(--serif); padding-left: 22px; margin-bottom: 25px; }
+.empty { color: var(--muted); font-size: .9rem; }
+.solo .sheet { grid-column: 1 / -1; max-width: 748px; width: 100%; }
+.day-link { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; text-align: left; padding: 14px 4px; background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--ink); }
+.day-link:hover { background: #f1f3e9; }
+.day-link > span { min-width: 0; }
+.day-link strong { display: block; font: 1.12rem var(--serif); }
+.day-link span.preview { display: block; color: var(--muted); font: .9rem var(--serif); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-link small { color: var(--muted); font-weight: 400; white-space: nowrap; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+.row .quiet { border-color: #c8d1c2; }
+.jump { max-width: 14rem; margin: 0; }
+.newbox { margin: 18px 0 8px; padding-bottom: 8px; }
+.newbox form { margin: 0; }
+@media (max-width: 720px) {
+  .bar { padding: 0 15px; min-height: 59px; } .brand { font-size: 19px; }
+  main { margin-top: 18px; padding: 0 14px; }
+  .view { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .sheet { min-height: 435px; padding-top: 36px; }
+  aside { padding: 0 4px; }
+  .notebook-mark { top: 25px; right: 24px; }
+}
+@media (max-width: 440px) { .brand { font-size: 0; } .brand span { font-size: 22px; padding: 0; } .tab { padding-inline: 8px; } .bar { gap: 6px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><span aria-hidden="true">✧</span>Little Things</div>
+    <nav aria-label="Journal">
+      <button class="tab" id="today-tab" type="button">Today</button>
+      <button class="tab" id="days-tab" type="button">Days</button>
+      <button class="tab" id="collections-tab" type="button">Collections</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <!-- TODAY -->
+  <section class="view" id="today" aria-labelledby="today-title">
+    <article class="sheet">
+      <span class="notebook-mark" aria-hidden="true">✧</span>
+      <p class="date" id="today-date"></p>
+      <h1 id="today-title" tabindex="-1">Today</h1>
+      <form id="thought-form">
+        <label for="thought">New thought</label>
+        <textarea id="thought" placeholder="Something I want to remember…" maxlength="4000" required></textarea>
+        <button class="primary" type="submit">Save thought</button>
+        <span class="feedback" id="feedback" role="status"></span>
+      </form>
+      <ul class="entries" id="today-entries" aria-label="Today’s thoughts"></ul>
+    </article>
+    <aside aria-labelledby="aside-title">
+      <h2 class="aside-title" id="aside-title">Collections</h2>
+      <div id="aside-collections"></div>
+      <p class="side-note">Notes saved in this browser</p>
+    </aside>
+  </section>
+
+  <!-- DAYS: list of dates that have entries -->
+  <section class="view solo" id="days" aria-labelledby="days-title" hidden>
+    <article class="sheet">
+      <span class="notebook-mark" aria-hidden="true">✦</span>
+      <p class="date">Past pages</p>
+      <h1 id="days-title" tabindex="-1">Days</h1>
+      <div class="row">
+        <label for="jump">Jump to a date</label>
+        <input class="jump" type="date" id="jump">
+      </div>
+      <div id="days-list"></div>
+    </article>
+  </section>
+
+  <!-- ONE DAY -->
+  <section class="view solo" id="day" aria-labelledby="day-title" hidden>
+    <article class="sheet">
+      <span class="notebook-mark" aria-hidden="true">✧</span>
+      <div class="row"><button class="quiet" type="button" id="back-days">← All days</button></div>
+      <p class="date">Journal page</p>
+      <h1 id="day-title" tabindex="-1"></h1>
+      <ul class="entries" id="day-entries" aria-label="Thoughts from this day"></ul>
+    </article>
+  </section>
+
+  <!-- COLLECTIONS LIST -->
+  <section class="view solo" id="collections" aria-labelledby="collections-title" hidden>
+    <article class="sheet">
+      <span class="notebook-mark" aria-hidden="true">✦</span>
+      <p class="date">Lists I keep adding to</p>
+      <h1 id="collections-title" tabindex="-1">Collections</h1>
+      <div class="newbox">
+        <form id="collection-form">
+          <label for="collection-name">New collection</label>
+          <input type="text" id="collection-name" maxlength="60" placeholder="e.g. What I want in a relationship" autocomplete="off">
+          <button class="primary" type="submit">Create collection</button>
+          <span class="feedback" id="collection-feedback" role="status"></span>
+        </form>
+      </div>
+      <div id="collections-list"></div>
+    </article>
+  </section>
+
+  <!-- ONE COLLECTION -->
+  <section class="view solo" id="collection" aria-labelledby="collection-title" hidden>
+    <article class="sheet">
+      <span class="notebook-mark" aria-hidden="true">✦</span>
+      <div class="row"><button class="quiet" type="button" id="back-collections">← All collections</button></div>
+      <p class="date">Collection</p>
+      <h1 id="collection-title" tabindex="-1"></h1>
+      <p class="subtitle" id="collection-subtitle"></p>
+      <ul class="seed" id="collection-seed" hidden>
+        <li>Make coffee before looking at my phone.</li>
+        <li>Take the long way home when it’s still light.</li>
+      </ul>
+      <ul class="entries" id="collection-entries" aria-label="Thoughts in this collection"></ul>
+    </article>
+  </section>
+</main>
+<script>
+/* ---------- Storage ----------
+   Notes keep the SAME storage key as the first prototype, so older notes still load.
+   A note is: { id, body, createdAt, status, collections: [collectionId, ...] }.
+   A collection only stores a name; it points at notes by id, so an edit to a note
+   would show up everywhere it appears. */
+const storageKey = "little-things-journal-v1";
+const collectionsKey = "little-things-collections-v1";
+const SAMPLE = { id: "rituals", name: "Little rituals", sub: "Small things I’d like to keep doing.", sample: true };
+const byId = (id) => document.getElementById(id);
+const feedback = byId("feedback");
+
+function readList(key) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(stored) ? stored : [];
+  } catch { return []; }
+}
+// Older notes had no `collections` list; "added" meant "in Little rituals".
+function normalize(note) {
+  const collections = Array.isArray(note.collections) ? note.collections : (note.status === "added" ? [SAMPLE.id] : []);
+  return { ...note, collections };
+}
+let notes = readList(storageKey).map(normalize);
+let myCollections = readList(collectionsKey).filter((c) => c && c.id && c.name);
+
+function persist(key, value, setter, message) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    setter(value);
+    return true;
+  } catch {
+    (message || feedback).textContent = "Browser storage is unavailable. Your change was not saved.";
+    return false;
+  }
+}
+const saveNotes = (v) => persist(storageKey, v, (x) => { notes = x; });
+const saveCollections = (v) => persist(collectionsKey, v, (x) => { myCollections = x; }, byId("collection-feedback"));
+
+const allCollections = () => [SAMPLE, ...myCollections];
+const findCollection = (id) => allCollections().find((c) => c.id === id);
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+/* ---------- Dates ---------- */
+const pad = (n) => String(n).padStart(2, "0");
+function dayKey(value) {
+  const d = value instanceof Date ? value : new Date(value);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function dateFromKey(key) { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); }
+const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
+const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
+/* ---------- Routing: the address (#today, #days, #day/2026-11-27, #collection/ID) picks the page ---------- */
+const views = ["today", "days", "day", "collections", "collection"];
+const tabFor = { today: "today-tab", days: "days-tab", day: "days-tab", collections: "collections-tab", collection: "collections-tab" };
+let openPicker = null; // id of the note whose "add to collection" panel is open
+
+function go(hash) {
+  if (location.hash === "#" + hash) route(true); else location.hash = hash;
+}
+
+function route(focus) {
+  const parts = decodeURIComponent(location.hash.slice(1)).split("/");
+  let name = views.includes(parts[0]) ? parts[0] : "today";
+  const arg = parts.slice(1).join("/");
+  if (name === "day" && !/^\d{4}-\d{2}-\d{2}$/.test(arg)) name = "days";
+  if (name === "collection" && !findCollection(arg)) name = "collections";
+  views.forEach((v) => { byId(v).hidden = v !== name; });
+  Object.values(tabFor).forEach((id) => byId(id).removeAttribute("aria-current"));
+  byId(tabFor[name]).setAttribute("aria-current", "page");
+  renderAside();
+  ({ today: renderToday, days: renderDays, day: () => renderDay(arg), collections: renderCollections, collection: () => renderCollection(arg) })[name]();
+  if (focus) byId(name + "-title").focus();
+}
+
+/* ---------- Building blocks ---------- */
+function makeButton(label, className, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.className = className;
+  button.addEventListener("click", action);
+  return button;
+}
+
+function setMembership(note, collectionId, isIn) {
+  const list = isIn ? [...new Set([...note.collections, collectionId])] : note.collections.filter((c) => c !== collectionId);
+  let status = note.status;
+  if (collectionId === SAMPLE.id) status = isIn ? "added" : (status === "added" ? "dismissed" : status);
+  saveNotes(notes.map((n) => n.id === note.id ? { ...n, collections: list, status } : n));
+  route(false);
+}
+
+function updateSuggestion(note, status) {
+  if (status === "added") {
+    setMembership(note, SAMPLE.id, true);
+    go("collection/" + SAMPLE.id);
+  } else {
+    if (!saveNotes(notes.map((n) => n.id === note.id ? { ...n, status } : n))) return;
+    route(false);
+    feedback.textContent = "Suggestion dismissed.";
+    byId("thought").focus();
+  }
+}
+
+function makeEntry(note, { suggestion = false, picker = false } = {}) {
+  const entry = document.createElement("li");
+  entry.className = "entry";
+  entry.dataset.noteId = note.id;
+  const body = document.createElement("p");
+  body.textContent = note.body;
+  const date = document.createElement("time");
+  date.dateTime = note.createdAt;
+  date.textContent = shortDate.format(new Date(note.createdAt));
+  entry.append(body, date);
+
+  if (picker) {
+    const tools = document.createElement("div");
+    tools.className = "entry-tools";
+    note.collections.map(findCollection).filter(Boolean).forEach((c) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = c.name;
+      tools.append(chip);
+    });
+    const open = openPicker === note.id;
+    const toggle = makeButton(open ? "Close" : "Add to collection…", "quiet", () => { openPicker = open ? null : note.id; route(false); });
+    toggle.setAttribute("aria-expanded", String(open));
+    tools.append(toggle);
+    entry.append(tools);
+    if (open) {
+      const panel = document.createElement("div");
+      panel.className = "picker";
+      const hint = document.createElement("p");
+      hint.textContent = "Choose a collection. Tap again to take it out.";
+      panel.append(hint);
+      allCollections().forEach((c) => {
+        const isIn = note.collections.includes(c.id);
+        const b = makeButton((isIn ? "✓ " : "") + c.name, "quiet", () => setMembership(note, c.id, !isIn));
+        b.setAttribute("aria-pressed", String(isIn));
+        panel.append(b);
+      });
+      entry.append(panel);
+    }
+  }
+
+  if (suggestion && note.status === "pending") {
+    const box = document.createElement("div");
+    box.className = "suggestion";
+    const title = document.createElement("h3");
+    title.textContent = "Add to " + SAMPLE.name + "?";
+    const source = document.createElement("p");
+    source.textContent = "Sample suggestion";
+    box.append(title, source,
+      makeButton("Add to collection", "primary", () => updateSuggestion(note, "added")),
+      makeButton("Dismiss", "quiet", () => updateSuggestion(note, "dismissed")));
+    entry.append(box);
+  }
+  return entry;
+}
+
+const countLabel = (n) => n + (n === 1 ? " thought" : " thoughts");
+const inCollection = (id) => notes.filter((n) => n.collections.includes(id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+const collectionCount = (c) => inCollection(c.id).length + (c.sample ? 2 : 0);
+
+function collectionCard(c) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "collection-link";
+  const text = document.createElement("span");
+  const name = document.createElement("strong");
+  name.textContent = c.name;
+  const small = document.createElement("small");
+  small.textContent = countLabel(collectionCount(c));
+  text.append(name, small);
+  const arrow = document.createElement("span");
+  arrow.setAttribute("aria-hidden", "true");
+  arrow.textContent = "→";
+  b.append(text, arrow);
+  b.addEventListener("click", () => go("collection/" + c.id));
+  return b;
+}
+
+/* ---------- Pages ---------- */
+function renderAside() {
+  byId("aside-collections").replaceChildren(...allCollections().map(collectionCard),
+    makeButton("+ New collection", "quiet", () => { go("collections"); byId("collection-name").focus(); }));
+}
+
+function renderToday() {
+  byId("today-date").textContent = longDate.format(new Date());
+  const key = dayKey(new Date());
+  const todays = notes.filter((n) => dayKey(n.createdAt) === key);
+  byId("today-entries").replaceChildren(...todays.map((n) => makeEntry(n, { suggestion: true, picker: true })));
+}
+
+function renderDays() {
+  const groups = new Map();
+  notes.forEach((n) => { const k = dayKey(n.createdAt); groups.set(k, [...(groups.get(k) ?? []), n]); });
+  const keys = [...groups.keys()].sort().reverse();
+  byId("jump").max = dayKey(new Date());
+  if (!keys.length) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "No pages yet. Save a thought on Today and it will show up here.";
+    byId("days-list").replaceChildren(p);
+    return;
+  }
+  byId("days-list").replaceChildren(...keys.map((k) => {
+    const list = groups.get(k);
+    const first = list.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "day-link";
+    const left = document.createElement("span");
+    const strong = document.createElement("strong");
+    strong.textContent = longDate.format(dateFromKey(k));
+    const preview = document.createElement("span");
+    preview.className = "preview";
+    preview.textContent = first.body;
+    left.append(strong, preview);
+    const small = document.createElement("small");
+    small.textContent = countLabel(list.length);
+    b.append(left, small);
+    b.addEventListener("click", () => go("day/" + k));
+    return b;
+  }));
+}
+
+function renderDay(key) {
+  byId("day-title").textContent = longDate.format(dateFromKey(key));
+  const list = notes.filter((n) => dayKey(n.createdAt) === key).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  if (!list.length) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "Nothing written on this day.";
+    byId("day-entries").replaceChildren(p);
+    return;
+  }
+  byId("day-entries").replaceChildren(...list.map((n) => makeEntry(n, { picker: true })));
+}
+
+function renderCollections() {
+  byId("collections-list").replaceChildren(...allCollections().map(collectionCard));
+}
+
+function renderCollection(id) {
+  const c = findCollection(id);
+  byId("collection-title").textContent = c.name;
+  byId("collection-subtitle").textContent = c.sub ?? "Thoughts I’ve added to this list over time.";
+  byId("collection-seed").hidden = !c.sample;
+  const list = inCollection(id);
+  if (!list.length && !c.sample) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "Nothing here yet. On Today or Days, tap “Add to collection…” under a thought.";
+    byId("collection-entries").replaceChildren(p);
+    return;
+  }
+  byId("collection-entries").replaceChildren(...list.map((n) => makeEntry(n)));
+}
+
+/* ---------- Events ---------- */
+byId("thought-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = byId("thought");
+  if (!input.value.trim()) {
+    feedback.textContent = "Write a thought first.";
+    input.focus();
+    return;
+  }
+  const note = { id: newId(), body: input.value, createdAt: new Date().toISOString(), status: "pending", collections: [] };
+  if (!saveNotes([note, ...notes])) return;
+  event.target.reset();
+  feedback.textContent = "Thought saved.";
+  route(false);
+});
+
+byId("collection-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = byId("collection-name");
+  const out = byId("collection-feedback");
+  const name = input.value.trim().replace(/\s+/g, " ");
+  if (!name) { out.textContent = "Give the collection a name."; input.focus(); return; }
+  if (allCollections().some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+    out.textContent = "You already have a collection with that name.";
+    input.focus();
+    return;
+  }
+  const created = { id: newId(), name, createdAt: new Date().toISOString() };
+  if (!saveCollections([...myCollections, created])) return;
+  event.target.reset();
+  out.textContent = "";
+  go("collection/" + created.id);
+});
+
+byId("jump").addEventListener("change", (event) => { if (event.target.value) go("day/" + event.target.value); });
+byId("today-tab").addEventListener("click", () => go("today"));
+byId("days-tab").addEventListener("click", () => go("days"));
+byId("collections-tab").addEventListener("click", () => go("collections"));
+byId("back-days").addEventListener("click", () => go("days"));
+byId("back-collections").addEventListener("click", () => go("collections"));
+window.addEventListener("hashchange", () => route(true));
+route(false);
+</script>
+</body>
+</html>
