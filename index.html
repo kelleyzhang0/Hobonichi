@@ -3,30 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Little Things — Journal</title>
+<title>hobonichi</title>
 <style>
 :root {
   color-scheme: light;
   --ink: #283a33; --muted: #56655b; --accent: #284f44;
-  --canvas: #f1efe7; --paper: #fffdf6; --line: #d8dcd0; --blue: #e5edf0;
-  --sans: system-ui, sans-serif; --serif: Georgia, 'Times New Roman', serif;
+  --canvas: #000; --chrome: #e8e6da; --paper: #fffdf6; --line: #d8dcd0; --blue: #e5edf0;
+  --sans: system-ui, sans-serif; --notes: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; --serif: Georgia, 'Times New Roman', serif;
 }
 * { box-sizing: border-box; }
-body { margin: 0; color: var(--ink); background: var(--canvas); font-family: var(--sans); }
-header { border-bottom: 1px solid var(--line); }
+body { margin: 0; color: var(--ink); background: var(--canvas); font-family: var(--sans); text-transform: lowercase; }
+/* the app's own words are lowercase; anything you write or name keeps your exact letters */
+.entry p, .chip, .collection-link strong, #collection-title, .menu button:not(.menu-extra), .picker .quiet, .day-link .preview, #collection-name, #thought, #title-line { text-transform: none; }
+header { border-bottom: 1px solid #2a2d2b; }
 .bar { max-width: 1140px; min-height: 72px; margin: auto; padding: 0 28px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
-.brand { font: 24px var(--serif); white-space: nowrap; }
-.brand span { color: #45695a; padding-right: 6px; }
+.brand { font: 24px var(--serif); white-space: nowrap; color: var(--chrome); }
+.brand span { color: #9fc2b2; padding-right: 6px; }
 nav { display: flex; gap: 6px; }
-button { font: 600 .84rem var(--sans); cursor: pointer; border-radius: 6px; }
+button { text-transform: inherit; font: 600 .84rem var(--sans); cursor: pointer; border-radius: 6px; }
 .tab, .quiet { background: transparent; border: 1px solid transparent; color: var(--accent); padding: 9px 12px; }
-.tab[aria-current="page"], .quiet:hover { background: #e0e7dc; }
-button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, [tabindex="-1"]:focus-visible { outline: 2px solid #49776c; outline-offset: 3px; }
-main { max-width: 1140px; margin: 42px auto 60px; padding: 0 28px; }
+.quiet:hover { background: #e0e7dc; }
+.tab { color: var(--chrome); }
+.tab:hover { background: #1c1f1d; }
+.tab[aria-current="page"] { background: #2a2f2c; }
+.menu-wrap { position: relative; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 230px; max-width: 80vw; padding: 8px; background: var(--paper); border: 1px solid #dadbd0; border-radius: 8px; box-shadow: 0 10px 30px #00000080; }
+.menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; color: var(--ink); background: transparent; border: 0; border-radius: 5px; font: 1rem var(--serif); overflow-wrap: anywhere; }
+.menu button:hover { background: #e7ebdf; }
+.menu .menu-extra { font: 600 .8rem var(--sans); color: var(--accent); border-top: 1px solid var(--line); border-radius: 0 0 5px 5px; margin-top: 4px; padding-top: 12px; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, [tabindex="-1"]:focus-visible { outline: 2px solid #8fbfae; outline-offset: 3px; }
+main { max-width: 960px; margin: 42px auto 60px; padding: 0 28px; }
 [hidden] { display: none !important; }
 .view { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(235px, 1fr); gap: 34px; align-items: start; }
 .sheet {
-  position: relative; min-width: 0; min-height: 610px; padding: 48px clamp(24px, 6vw, 70px) 60px;
+  position: relative; min-width: 0; min-height: max(760px, calc(100vh - 150px)); padding: 48px clamp(24px, 6vw, 70px) 60px;
   background-color: var(--paper);
   background-image: linear-gradient(#8f9b9e14 1px, transparent 1px), linear-gradient(90deg, #8f9b9e14 1px, transparent 1px);
   background-size: 20px 20px; background-position: 12px 12px;
@@ -36,10 +46,19 @@ main { max-width: 1140px; margin: 42px auto 60px; padding: 0 28px; }
 .sheet::before { content: ''; position: absolute; inset: 0 auto 0 8px; border-left: 1px solid #dcded2; pointer-events: none; }
 .date { color: var(--muted); font-size: .86rem; margin: 0 0 8px; }
 h1, h2, h3 { font-family: var(--serif); font-weight: normal; }
-h1 { font-size: clamp(2.55rem, 6.7vw, 4rem); line-height: 1.04; letter-spacing: -.045em; margin: 0 0 20px; overflow-wrap: anywhere; }
+h1 { font-size: clamp(1.7rem, 4.4vw, 2.3rem); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 16px; overflow-wrap: anywhere; }
 h2 { font-size: 1.6rem; margin: 0 0 14px; }
 h3 { font-size: 1.25rem; margin: 0; }
-form { margin: 28px 0 33px; }
+form { margin: 18px 0 33px; }
+.write { margin: 0 0 30px; }
+#thought, #title-line { display: block; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; resize: none; overflow: hidden; caret-color: var(--accent); color: var(--ink); font: 17px/22px var(--notes); }
+#title-line { height: 22px; font-weight: 700; }
+#thought { min-height: 300px; margin-top: 2px; }
+#thought:focus-visible, #title-line:focus-visible { outline: none; }
+#today-date { text-align: center; font: 12px var(--notes); color: var(--muted); margin: 0 0 18px; }
+.save { position: absolute; right: 22px; bottom: 20px; padding: 6px 12px; font-size: .78rem; }
+.write .feedback { position: absolute; left: 24px; bottom: 26px; margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 label { font-size: .82rem; font-weight: 650; }
 textarea, input[type="text"], input[type="date"], select {
   display: block; width: 100%; margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #bfcabd; border-radius: 6px;
@@ -59,7 +78,7 @@ aside { padding-top: 20px; min-width: 0; }
 .notebook-mark { color: #7a6632; position: absolute; top: 30px; right: 35px; font: 24px var(--serif); }
 .entries { padding: 0; list-style: none; margin: 0; }
 .entry { padding: 16px 0; border-top: 1px solid var(--line); }
-.entry p { font: 1.15rem/1.55 var(--serif); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.entry p { font: 17px/22px var(--notes); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .entry time { display: inline-block; color: var(--muted); font-size: .76rem; margin-top: 5px; }
 .entry-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .entry-tools .quiet { padding: 5px 8px; font-size: .76rem; }
@@ -75,7 +94,7 @@ aside { padding-top: 20px; min-width: 0; }
 .subtitle { color: var(--muted); margin: 0 0 24px; font-size: .87rem; }
 .seed { font: 1.17rem/1.7 var(--serif); padding-left: 22px; margin-bottom: 25px; }
 .empty { color: var(--muted); font-size: .9rem; }
-.solo .sheet { grid-column: 1 / -1; max-width: 748px; width: 100%; }
+.solo .sheet { grid-column: 1 / -1; width: 100%; }
 .day-link { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; text-align: left; padding: 14px 4px; background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--ink); }
 .day-link:hover { background: #f1f3e9; }
 .day-link > span { min-width: 0; }
@@ -91,7 +110,7 @@ aside { padding-top: 20px; min-width: 0; }
   .bar { padding: 0 15px; min-height: 59px; } .brand { font-size: 19px; }
   main { margin-top: 18px; padding: 0 14px; }
   .view { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .sheet { min-height: 435px; padding-top: 36px; }
+  .sheet { min-height: calc(100vh - 100px); padding-top: 36px; }
   aside { padding: 0 4px; }
   .notebook-mark { top: 25px; right: 24px; }
 }
@@ -101,34 +120,33 @@ aside { padding-top: 20px; min-width: 0; }
 <body>
 <header>
   <div class="bar">
-    <div class="brand"><span aria-hidden="true">✧</span>Little Things</div>
+    <div class="brand"><span aria-hidden="true">✧</span>hobonichi</div>
     <nav aria-label="Journal">
       <button class="tab" id="today-tab" type="button">Today</button>
       <button class="tab" id="days-tab" type="button">Days</button>
-      <button class="tab" id="collections-tab" type="button">Collections</button>
+      <div class="menu-wrap">
+        <button class="tab" id="collections-tab" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="collections-menu">Collections ▾</button>
+        <div class="menu" id="collections-menu" hidden></div>
+      </div>
     </nav>
   </div>
 </header>
 <main>
   <!-- TODAY -->
-  <section class="view" id="today" aria-labelledby="today-title">
+  <section class="view solo" id="today" aria-labelledby="today-title">
     <article class="sheet">
       <span class="notebook-mark" aria-hidden="true">✧</span>
       <p class="date" id="today-date"></p>
-      <h1 id="today-title" tabindex="-1">Today</h1>
-      <form id="thought-form">
-        <label for="thought">New thought</label>
-        <textarea id="thought" placeholder="Something I want to remember…" maxlength="4000" required></textarea>
-        <button class="primary" type="submit">Save thought</button>
+      <h1 id="today-title" class="sr-only" tabindex="-1">Today</h1>
+      <form id="thought-form" class="write">
+        <label class="sr-only" for="thought">New thought</label>
+        <textarea id="title-line" rows="1" maxlength="200" aria-label="First line (title)" spellcheck="true"></textarea>
+        <textarea id="thought" maxlength="4000" aria-label="Rest of the note"></textarea>
         <span class="feedback" id="feedback" role="status"></span>
+        <button class="primary save" type="submit">Save thought</button>
       </form>
       <ul class="entries" id="today-entries" aria-label="Today’s thoughts"></ul>
     </article>
-    <aside aria-labelledby="aside-title">
-      <h2 class="aside-title" id="aside-title">Collections</h2>
-      <div id="aside-collections"></div>
-      <p class="side-note">Notes saved in this browser</p>
-    </aside>
   </section>
 
   <!-- DAYS: list of dates that have entries -->
@@ -165,7 +183,7 @@ aside { padding-top: 20px; min-width: 0; }
       <div class="newbox">
         <form id="collection-form">
           <label for="collection-name">New collection</label>
-          <input type="text" id="collection-name" maxlength="60" placeholder="e.g. What I want in a relationship" autocomplete="off">
+          <input type="text" id="collection-name" maxlength="60" placeholder="e.g. my relationship non-negotiables" autocomplete="off">
           <button class="primary" type="submit">Create collection</button>
           <span class="feedback" id="collection-feedback" role="status"></span>
         </form>
@@ -198,7 +216,7 @@ aside { padding-top: 20px; min-width: 0; }
    would show up everywhere it appears. */
 const storageKey = "little-things-journal-v1";
 const collectionsKey = "little-things-collections-v1";
-const SAMPLE = { id: "rituals", name: "Little rituals", sub: "Small things I’d like to keep doing.", sample: true };
+const SAMPLE = { id: "rituals", name: "little rituals", sub: "Small things I’d like to keep doing.", sample: true };
 const byId = (id) => document.getElementById(id);
 const feedback = byId("feedback");
 
@@ -241,6 +259,7 @@ function dayKey(value) {
 }
 function dateFromKey(key) { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); }
 const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
+const noteDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" });
 const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 /* ---------- Routing: the address (#today, #days, #day/2026-11-27, #collection/ID) picks the page ---------- */
@@ -261,9 +280,9 @@ function route(focus) {
   views.forEach((v) => { byId(v).hidden = v !== name; });
   Object.values(tabFor).forEach((id) => byId(id).removeAttribute("aria-current"));
   byId(tabFor[name]).setAttribute("aria-current", "page");
-  renderAside();
   ({ today: renderToday, days: renderDays, day: () => renderDay(arg), collections: renderCollections, collection: () => renderCollection(arg) })[name]();
-  if (focus) byId(name + "-title").focus();
+  closeMenu();
+  if (focus) (name === "today" ? byId("title-line") : byId(name + "-title")).focus();
 }
 
 /* ---------- Building blocks ---------- */
@@ -292,7 +311,7 @@ function updateSuggestion(note, status) {
     if (!saveNotes(notes.map((n) => n.id === note.id ? { ...n, status } : n))) return;
     route(false);
     feedback.textContent = "Suggestion dismissed.";
-    byId("thought").focus();
+    byId("title-line").focus();
   }
 }
 
@@ -300,8 +319,13 @@ function makeEntry(note, { suggestion = false, picker = false } = {}) {
   const entry = document.createElement("li");
   entry.className = "entry";
   entry.dataset.noteId = note.id;
+  // like the Notes app: first line is the bold header, the rest is the same size
   const body = document.createElement("p");
-  body.textContent = note.body;
+  const [first, ...rest] = note.body.split("\n");
+  const head = document.createElement("strong");
+  head.textContent = first;
+  body.append(head);
+  if (rest.length) body.append(document.createTextNode("\n" + rest.join("\n")));
   const date = document.createElement("time");
   date.dateTime = note.createdAt;
   date.textContent = shortDate.format(new Date(note.createdAt));
@@ -375,13 +399,23 @@ function collectionCard(c) {
 }
 
 /* ---------- Pages ---------- */
-function renderAside() {
-  byId("aside-collections").replaceChildren(...allCollections().map(collectionCard),
-    makeButton("+ New collection", "quiet", () => { go("collections"); byId("collection-name").focus(); }));
+const menu = byId("collections-menu");
+const menuTab = byId("collections-tab");
+function closeMenu() { menu.hidden = true; menuTab.setAttribute("aria-expanded", "false"); }
+function openMenu() {
+  menu.replaceChildren(
+    ...allCollections().map((c) => makeButton(c.name, "", () => { closeMenu(); go("collection/" + c.id); })),
+    makeButton("All collections", "menu-extra", () => { closeMenu(); go("collections"); }),
+    makeButton("+ New collection", "menu-extra", () => { closeMenu(); go("collections"); byId("collection-name").focus(); }));
+  menu.hidden = false;
+  menuTab.setAttribute("aria-expanded", "true");
 }
+menuTab.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden ? openMenu() : closeMenu(); });
+document.addEventListener("click", (e) => { if (!menu.contains(e.target)) closeMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { closeMenu(); menuTab.focus(); } });
 
 function renderToday() {
-  byId("today-date").textContent = longDate.format(new Date());
+  byId("today-date").textContent = noteDate.format(new Date());
   const key = dayKey(new Date());
   const todays = notes.filter((n) => dayKey(n.createdAt) === key);
   byId("today-entries").replaceChildren(...todays.map((n) => makeEntry(n, { suggestion: true, picker: true })));
@@ -454,19 +488,51 @@ function renderCollection(id) {
 }
 
 /* ---------- Events ---------- */
+const titleLine = byId("title-line");
+const bodyBox = byId("thought");
+const grow = (el) => { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; };
+titleLine.addEventListener("input", () => {
+  const i = titleLine.value.indexOf("\n");   // pasted text with line breaks: the rest moves down
+  if (i >= 0) {
+    const rest = titleLine.value.slice(i + 1);
+    titleLine.value = titleLine.value.slice(0, i);
+    bodyBox.value = rest + bodyBox.value;
+    bodyBox.focus();
+    bodyBox.setSelectionRange(rest.length, rest.length);
+    grow(bodyBox);
+  }
+  grow(titleLine);
+});
+titleLine.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); bodyBox.focus(); bodyBox.setSelectionRange(0, 0); }
+});
+bodyBox.addEventListener("input", () => grow(bodyBox));
+bodyBox.addEventListener("keydown", (e) => {
+  if (e.key === "Backspace" && bodyBox.selectionStart === 0 && bodyBox.selectionEnd === 0) {
+    e.preventDefault();
+    titleLine.focus();
+    titleLine.setSelectionRange(titleLine.value.length, titleLine.value.length);
+  }
+});
+
 byId("thought-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const input = byId("thought");
-  if (!input.value.trim()) {
+  const title = titleLine.value, rest = bodyBox.value;
+  const text = !title.trim() ? rest : rest.trim() ? title + "\n" + rest : title;
+  if (!text.trim()) {
     feedback.textContent = "Write a thought first.";
-    input.focus();
+    titleLine.focus();
     return;
   }
-  const note = { id: newId(), body: input.value, createdAt: new Date().toISOString(), status: "pending", collections: [] };
+  const note = { id: newId(), body: text, createdAt: new Date().toISOString(), status: "pending", collections: [] };
   if (!saveNotes([note, ...notes])) return;
-  event.target.reset();
+  titleLine.value = "";
+  bodyBox.value = "";
+  grow(titleLine);
+  grow(bodyBox);
   feedback.textContent = "Thought saved.";
   route(false);
+  titleLine.focus();
 });
 
 byId("collection-form").addEventListener("submit", (event) => {
@@ -490,11 +556,10 @@ byId("collection-form").addEventListener("submit", (event) => {
 byId("jump").addEventListener("change", (event) => { if (event.target.value) go("day/" + event.target.value); });
 byId("today-tab").addEventListener("click", () => go("today"));
 byId("days-tab").addEventListener("click", () => go("days"));
-byId("collections-tab").addEventListener("click", () => go("collections"));
 byId("back-days").addEventListener("click", () => go("days"));
 byId("back-collections").addEventListener("click", () => go("collections"));
 window.addEventListener("hashchange", () => route(true));
-route(false);
+route(true);
 </script>
 </body>
 </html>
