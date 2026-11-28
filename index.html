@@ -80,6 +80,7 @@ aside { padding-top: 20px; min-width: 0; }
 .entry { padding: 16px 0; border-top: 1px solid var(--line); }
 .entry p { font: 17px/22px var(--notes); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .entry time { display: inline-block; color: var(--muted); font-size: .76rem; margin-top: 5px; }
+.edit-box { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px; font: inherit; border: 1px solid #bdcdd4; border-radius: 5px; background: #fffdf5; color: inherit; text-transform: none; }
 .entry-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .entry-tools .quiet { padding: 5px 8px; font-size: .76rem; }
 .chip { font-size: .72rem; padding: 3px 9px; border-radius: 99px; background: #e7ebdf; border: 1px solid #c8d1c2; color: var(--accent); }
@@ -128,6 +129,7 @@ aside { padding-top: 20px; min-width: 0; }
         <button class="tab" id="collections-tab" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="collections-menu">Collections ▾</button>
         <div class="menu" id="collections-menu" hidden></div>
       </div>
+      <button class="tab" id="ai-tab" type="button" title="Set up AI suggestions">AI</button>
     </nav>
   </div>
 </header>
@@ -265,6 +267,7 @@ const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 /* ---------- Routing: the address (#today, #days, #day/2026-11-27, #collection/ID) picks the page ---------- */
 const views = ["today", "days", "day", "collections", "collection"];
 const tabFor = { today: "today-tab", days: "days-tab", day: "days-tab", collections: "collections-tab", collection: "collections-tab" };
+let editingId = null; // id of the note being edited
 let openPicker = null; // id of the note whose "add to collection" panel is open
 
 function go(hash) {
@@ -305,8 +308,9 @@ function setMembership(note, collectionId, isIn) {
 
 function updateSuggestion(note, status) {
   if (status === "added") {
-    setMembership(note, SAMPLE.id, true);
-    go("collection/" + SAMPLE.id);
+    const id = note.suggest ? note.suggest.collectionId : SAMPLE.id;
+    setMembership(note, id, true);
+    go("collection/" + id);
   } else {
     if (!saveNotes(notes.map((n) => n.id === note.id ? { ...n, status } : n))) return;
     route(false);
@@ -331,6 +335,31 @@ function makeEntry(note, { suggestion = false, picker = false } = {}) {
   date.textContent = shortDate.format(new Date(note.createdAt));
   entry.append(body, date);
 
+  if (picker && editingId === note.id) {
+    const box = document.createElement("textarea");
+    box.className = "edit-box";
+    box.value = note.body;
+    box.maxLength = 4000;
+    box.setAttribute("aria-label", "Edit thought");
+    box.rows = Math.min(10, Math.max(3, note.body.split("\n").length + 1));
+    const row = document.createElement("div");
+    row.className = "entry-tools";
+    row.append(
+      makeButton("Save", "primary", () => {
+        const text = box.value;
+        if (!text.trim()) { box.focus(); return; }   // an empty thought is not saved; use Cancel instead
+        editingId = null;
+        // text changed: drop any old AI suggestion, it was about the old words
+        saveNotes(notes.map((n) => n.id === note.id ? { ...n, body: text, ...(text !== n.body ? { suggest: undefined } : {}), editedAt: new Date().toISOString() } : n));
+        route(false);
+      }),
+      makeButton("Cancel", "quiet", () => { editingId = null; route(false); }));
+    body.replaceWith(box);
+    entry.append(row);
+    setTimeout(() => box.focus(), 0);
+    return entry;
+  }
+
   if (picker) {
     const tools = document.createElement("div");
     tools.className = "entry-tools";
@@ -343,7 +372,7 @@ function makeEntry(note, { suggestion = false, picker = false } = {}) {
     const open = openPicker === note.id;
     const toggle = makeButton(open ? "Close" : "Add to collection…", "quiet", () => { openPicker = open ? null : note.id; route(false); });
     toggle.setAttribute("aria-expanded", String(open));
-    tools.append(toggle);
+    tools.append(makeButton("Edit", "quiet", () => { editingId = note.id; openPicker = null; route(false); }), toggle);
     entry.append(tools);
     if (open) {
       const panel = document.createElement("div");
@@ -361,13 +390,14 @@ function makeEntry(note, { suggestion = false, picker = false } = {}) {
     }
   }
 
-  if (suggestion && note.status === "pending") {
+  const target = note.suggest && findCollection(note.suggest.collectionId);
+  if (suggestion && note.status === "pending" && target && !note.collections.includes(target.id)) {
     const box = document.createElement("div");
     box.className = "suggestion";
     const title = document.createElement("h3");
-    title.textContent = "Add to " + SAMPLE.name + "?";
+    title.textContent = "Add to " + target.name + "?";
     const source = document.createElement("p");
-    source.textContent = "Sample suggestion";
+    source.textContent = note.suggest.reason || "Suggested by AI";
     box.append(title, source,
       makeButton("Add to collection", "primary", () => updateSuggestion(note, "added")),
       makeButton("Dismiss", "quiet", () => updateSuggestion(note, "dismissed")));
@@ -487,6 +517,85 @@ function renderCollection(id) {
   byId("collection-entries").replaceChildren(...list.map((n) => makeEntry(n)));
 }
 
+/* ---------- AI (Claude) ----------
+   Personal-use setup: your API key lives in THIS browser's storage and is sent only to Anthropic.
+   To let other people use the site later, replace the fetch URL/headers inside callClaude() with
+   a call to your own proxy (which holds the key). Nothing else needs to change. */
+const AI_KEY_STORE = "little-things-ai-key-v1";
+const AI_MODEL = "claude-haiku-5-5";
+const getKey = () => { try { return localStorage.getItem(AI_KEY_STORE) || ""; } catch { return ""; } };
+
+async function callClaude(prompt) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": getKey(),
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+    },
+    body: JSON.stringify({ model: AI_MODEL, max_tokens: 200, messages: [{ role: "user", content: prompt }] }),
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const data = await res.json();
+  return data.content.map((b) => b.text ?? "").join("");
+}
+
+// Same prompt as ai_lab.html, built from your real collections.
+function buildPrompt(thought, cols) {
+  const lists = cols.map((c) => `Collection: "${c.name}"\n` + c.items.map((i) => `  - ${i}`).join("\n")).join("\n\n");
+  return `You help sort a private journal. A person just saved a new thought. Decide whether it should be offered as a NEW ITEM on one of their existing collections.
+
+${lists}
+
+New thought: "${thought}"
+
+Rules:
+- Suggest a collection only if the thought reads like one more item of the same kind as the items already in it (a wish, a rule, a habit, a quote, a place).
+- A thought that merely TOUCHES the same topic does not count. A story about a date, a reflection, a complaint, or a mood is related to a collection but is not an item on it. Stay quiet for those.
+- Everyday notes that fit no collection also get no suggestion.
+- When unsure, stay quiet. A wrong suggestion is worse than none.
+
+Reply with JSON only, no other text:
+{"collection": "<exact collection name, or null>", "sure": true or false, "reason": "<one short sentence>"}`;
+}
+
+const SAMPLE_ITEMS = ["Make coffee before looking at my phone.", "Take the long way home when it’s still light."];
+async function suggestFor(note) {
+  if (!getKey()) return;
+  const cols = allCollections().map((c) => ({
+    name: c.name,
+    items: [...(c.sample ? SAMPLE_ITEMS : []), ...inCollection(c.id).slice(-5).map((n) => n.body.replace(/\s+/g, " ").slice(0, 160))],
+  })).filter((c) => c.items.length);   // a collection with no items gives the AI nothing to compare to
+  if (!cols.length) return;
+  let pick = null, reason = "";
+  try {
+    const text = await callClaude(buildPrompt(note.body.replace(/\s+/g, " ").slice(0, 500), cols));
+    const r = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    const c = r.sure === true && r.collection ? allCollections().find((x) => x.name === r.collection) : null;
+    if (c) { pick = c.id; reason = String(r.reason || ""); }
+  } catch { return; }   // any failure = stay quiet; the note is already saved
+  if (!pick) return;
+  const current = notes.find((n) => n.id === note.id);
+  if (!current || current.status !== "pending" || current.collections.includes(pick)) return;
+  if (saveNotes(notes.map((n) => n.id === note.id ? { ...n, suggest: { collectionId: pick, reason } } : n))) {
+    if (!location.hash || location.hash === "#today") route(false);
+  }
+}
+
+byId("ai-tab").addEventListener("click", () => {
+  const current = getKey();
+  const entered = prompt(current
+    ? "Anthropic API key is saved on this device. Paste a new one to replace it, or clear the box and press OK to remove it."
+    : "Paste your Anthropic API key (console.anthropic.com). It is saved only in this browser.", "");
+  if (entered === null) return;
+  try {
+    if (entered.trim()) localStorage.setItem(AI_KEY_STORE, entered.trim());
+    else if (current) localStorage.removeItem(AI_KEY_STORE);
+  } catch { feedback.textContent = "Browser storage is unavailable."; return; }
+  feedback.textContent = getKey() ? "AI suggestions are on." : "AI suggestions are off.";
+});
+
 /* ---------- Events ---------- */
 const titleLine = byId("title-line");
 const bodyBox = byId("thought");
@@ -533,6 +642,7 @@ byId("thought-form").addEventListener("submit", (event) => {
   feedback.textContent = "Thought saved.";
   route(false);
   titleLine.focus();
+  suggestFor(note);
 });
 
 byId("collection-form").addEventListener("submit", (event) => {
