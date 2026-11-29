@@ -741,7 +741,7 @@ function addDecorations(entry, note) {
     entry.append(el);
   }
 }
-function makeDecorPanel(note) {
+function makeDecorPanel(note, onDone) {
   const d = decoOf(note);
   const panel = document.createElement("div");
   panel.className = "picker decor-panel";
@@ -790,10 +790,30 @@ function makeDecorPanel(note) {
   }));
   section("Divider below", swatch("None", null, !d.divider, () => setDeco(note, { divider: null })),
     ...DIVIDERS.map((x) => swatch(x.name + " divider", x, d.divider === x.k, () => setDeco(note, { divider: x.k }))));
+  if (onDone) {   // a just-saved thought: finish right from the panel
+    const row = document.createElement("div");
+    row.className = "deco-row";
+    row.append(makeButton("Done", "primary", onDone));
+    panel.append(row);
+  }
   return panel;
 }
 
-function makeEntry(note, { suggestion = false, picker = false } = {}) {
+// Done with a just-saved thought: close its panels and clear it from Today so the sheet is blank again.
+function finishThought(note) {
+  savedThisVisit.delete(note.id);
+  if (decorOpen === note.id) decorOpen = null;
+  if (stickerDrawer === note.id) stickerDrawer = null;
+  if (openPicker === note.id) openPicker = null;
+  if (editingId === note.id) editingId = null;
+  if (selectedSticker && selectedSticker.noteId === note.id) selectedSticker = null;
+  feedback.textContent = "";
+  route(false);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!matchMedia("(pointer: coarse)").matches) titleLine.focus({ preventScroll: true });   // on a phone, leave the keyboard down until you tap the sheet
+}
+
+function makeEntry(note, { suggestion = false, picker = false, justSaved = false } = {}) {
   const entry = document.createElement("li");
   entry.className = "entry";
   entry.dataset.noteId = note.id;
@@ -863,11 +883,12 @@ function makeEntry(note, { suggestion = false, picker = false } = {}) {
     const decorBtn = makeButton(decorOpen === note.id ? "Close decorate" : "Decorate", "quiet", () => { decorOpen = decorOpen === note.id ? null : note.id; openPicker = null; stickerDrawer = null; route(false); });
     decorBtn.setAttribute("aria-expanded", String(decorOpen === note.id));
     tools.append(makeButton("Edit", "quiet", () => { editingId = note.id; openPicker = null; stickerDrawer = null; decorOpen = null; route(false); }), stickerBtn, decorBtn, toggle);
+    if (justSaved) tools.append(makeButton("Done", "primary", () => finishThought(note)));
     entry.append(tools);
     const sel = selectedSticker && selectedSticker.noteId === note.id ? stickersOf(note).find((st) => st.id === selectedSticker.sid) : null;
     if (sel) entry.append(makeStickerBar(note, sel));
     if (drawerOpen) entry.append(makeStickerDrawer(note));
-    if (decorOpen === note.id) entry.append(makeDecorPanel(note));
+    if (decorOpen === note.id) entry.append(makeDecorPanel(note, justSaved ? () => finishThought(note) : null));
     if (open) {
       const panel = document.createElement("div");
       panel.className = "picker";
@@ -958,7 +979,7 @@ function renderToday() {
   byId("today-date").textContent = noteDate.format(new Date());
   const key = dayKey(new Date());
   const todays = notes.filter((n) => dayKey(n.createdAt) === key && savedThisVisit.has(n.id));   // a fresh visit is a blank sheet; earlier thoughts live under Days
-  byId("today-entries").replaceChildren(...todays.map((n) => makeEntry(n, { suggestion: true, picker: true })));
+  byId("today-entries").replaceChildren(...todays.map((n) => makeEntry(n, { suggestion: true, picker: true, justSaved: true })));
   const sheet = byId("today").querySelector(".sheet");
   byId("draft-layer").replaceChildren(...draftStickers.map((st) => makeSticker(draftNote, st, true, sheet)));
   const sel = selectedSticker && selectedSticker.noteId === "draft" ? draftStickers.find((st) => st.id === selectedSticker.sid) : null;
@@ -1238,7 +1259,11 @@ byId("thought-form").addEventListener("submit", (event) => {
   const note = { id: newId(), body: text, createdAt: new Date().toISOString(), status: "pending", collections: [] };
   if (draftStickers.length) note.stickers = draftToEntryStickers();
   if (!saveNotes([note, ...notes])) return;
+  savedThisVisit.clear();   // a new thought replaces the last one on Today
   savedThisVisit.add(note.id);
+  decorOpen = note.id;   // decorating is offered straight away
+  stickerDrawer = null;
+  openPicker = null;
   draftStickers = [];
   if (selectedSticker && selectedSticker.noteId === "draft") selectedSticker = null;
   if (stickerDrawer === "draft") stickerDrawer = null;
@@ -1248,8 +1273,9 @@ byId("thought-form").addEventListener("submit", (event) => {
   grow(bodyBox);
   feedback.textContent = "Thought saved.";
   route(false);
-  titleLine.focus();
-  suggestFor(note);
+  const saved = document.querySelector(`[data-note-id="${note.id}"]`);
+  if (saved) saved.scrollIntoView({ behavior: "smooth", block: "start" });   // the sheet is tall: bring the new thought into view
+  suggestFor(note);   // no focus here: it would jump back to the top (and raise the phone keyboard) while you decorate
   suggestSticker(note);
 });
 
