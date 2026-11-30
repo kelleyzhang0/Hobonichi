@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>hobonichi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hobonichi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root {
   color-scheme: light;
@@ -1307,6 +1315,11 @@ byId("back-days").addEventListener("click", () => go("days"));
 byId("back-collections").addEventListener("click", () => go("collections"));
 window.addEventListener("hashchange", () => route(true));
 route(true);
+
+/* ---------- Home-screen app: let the page open offline (needs https; skipped for a local file) ---------- */
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("./sw.js").catch(() => { /* the app still works without it */ });
+}
 </script>
 </body>
 </html>
